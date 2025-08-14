@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(ADVISOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum UserRole {
+  ADVISOR
+  VIEWER
+}
+
+model Client {
+  id             String        @id @default(uuid())
+  name           String
+  email          String        @unique
+  age            Int
+  status         ClientStatus  @default(ACTIVE)
+  familyProfile  String
+  totalWealth    Float         @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  goals          Goal[]
+  wallet         Wallet?
+  insurances     Insurance[]
+  simulations    Simulation[]
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Goal {
+  id        String   @id @default(uuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+  name      String
+  targetValue Float
+  targetDate  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wallet {
+  id                String         @id @default(uuid())
+  clientId          String         @unique
+  client            Client         @relation(fields: [clientId], references: [id])
+  alignment         Float          @default(0) 
+  assetClasses      Json?          
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+model Event {
+  id          String          @id @default(uuid())
+  type        String          
+  value       Float
+  frequency   EventFrequency
+  startDate   DateTime        @default(now())
+  endDate     DateTime?
+  simulations SimulationEvent[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+enum EventFrequency {
+  UNIQUE
+  MONTHLY
+  ANNUAL
+}
+
+model Simulation {
+  id              String            @id @default(uuid())
+  clientId        String
+  client          Client            @relation(fields: [clientId], references: [id])
+  name            String
+  projectionData  Json              
+  assumedRate     Float
+  createdAt       DateTime          @default(now())
+  events          SimulationEvent[]
+}
+
+model SimulationEvent {
+  simulationId String
+  simulation   Simulation @relation(fields: [simulationId], references: [id])
+  eventId      String
+  event        Event      @relation(fields: [eventId], references: [id])
+
+  @@id([simulationId, eventId])
+}
+
+model Insurance {
+  id        String   @id @default(uuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+  type      String   
+  value     Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
